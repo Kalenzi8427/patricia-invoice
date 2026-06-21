@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Invoice Generator – Patricia Kabeja</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px 64px;
+      color: #1a1a2e;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #4a5568;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+      width: 100%;
+      max-width: 640px;
+      padding: 36px 40px 40px;
+    }
+
+    /* — Header block — */
+    .provider-header {
+      border-bottom: 2px solid #2b6cb0;
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+    }
+
+    .provider-name {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #1a365d;
+      letter-spacing: -0.02em;
+    }
+
+    .provider-role {
+      font-size: 0.85rem;
+      color: #2b6cb0;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .provider-address {
+      font-size: 0.9rem;
+      color: #4a5568;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+
+    /* — Section labels — */
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #718096;
+      margin-bottom: 12px;
+      margin-top: 24px;
+    }
+
+    /* — Form fields — */
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 4px;
+      margin-top: 14px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid #cbd5e0;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      color: #1a1a2e;
+      background: #f7fafc;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #2b6cb0;
+      background: #fff;
+    }
+
+    textarea { resize: vertical; min-height: 64px; }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* — Calculation row — */
+    .calc-box {
+      background: #ebf4ff;
+      border: 1.5px solid #bee3f8;
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calc-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #2b6cb0;
+    }
+
+    .calc-total {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #1a365d;
+    }
+
+    /* — Invoice number + date row — */
+    .meta-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* — Button — */
+    .btn-generate {
+      margin-top: 28px;
+      width: 100%;
+      background: #2b6cb0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 14px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .btn-generate:hover { background: #2c5282; }
+    .btn-generate:active { transform: scale(0.98); }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #718096;
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 24px 18px; }
+      .row-2, .meta-row { grid-template-columns: 1fr; }
+      .provider-name { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Invoice Generator</h1>
+
+  <div class="card">
+
+    <!-- Provider Header -->
+    <div class="provider-header">
+      <div class="provider-name">Patricia Kabeja</div>
+      <div class="provider-role">Care Worker</div>
+      <div class="provider-address">
+        54 Godwin Court<br>
+        London, NW1 1NW<br>
+        United Kingdom
+      </div>
+    </div>
+
+    <!-- Invoice Meta -->
+    <div class="section-title">Invoice Details</div>
+    <div class="meta-row">
+      <div>
+        <label for="invoiceNum">Invoice Number</label>
+        <input type="text" id="invoiceNum" placeholder="e.g. INV-001" />
+      </div>
+      <div>
+        <label for="invoiceDate">Invoice Date</label>
+        <input type="date" id="invoiceDate" />
+      </div>
+    </div>
+
+    <!-- Client Details -->
+    <div class="section-title">Client Details</div>
+    <label for="clientName">Client / Organisation Name</label>
+    <input type="text" id="clientName" placeholder="e.g. Sunrise Care Agency" />
+
+    <label for="clientAddress">Client Address</label>
+    <textarea id="clientAddress" placeholder="Street, City, Postcode"></textarea>
+
+    <!-- Service Details -->
+    <div class="section-title">Service Provided</div>
+    <label for="serviceDesc">Description of Service</label>
+    <input type="text" id="serviceDesc" placeholder="e.g. Personal care and home support" />
+
+    <div class="row-2">
+      <div>
+        <label for="periodFrom">Period From</label>
+        <input type="date" id="periodFrom" />
+      </div>
+      <div>
+        <label for="periodTo">Period To</label>
+        <input type="date" id="periodTo" />
+      </div>
+    </div>
+
+    <!-- Calculation -->
+    <div class="section-title">Hours & Rate</div>
+    <div class="row-2">
+      <div>
+        <label for="hourlyRate">Hourly Rate (£)</label>
+        <input type="number" id="hourlyRate" placeholder="e.g. 15.00" min="0" step="0.01" oninput="calcTotal()" />
+      </div>
+      <div>
+        <label for="hoursWorked">Hours Worked</label>
+        <input type="number" id="hoursWorked" placeholder="e.g. 40" min="0" step="0.5" oninput="calcTotal()" />
+      </div>
+    </div>
+
+    <div class="calc-box">
+      <div class="calc-label">Total Amount Due</div>
+      <div class="calc-total" id="totalDisplay">£0.00</div>
+    </div>
+
+    <!-- Payment Info -->
+    <div class="section-title">Payment Details (optional)</div>
+    <div class="row-2">
+      <div>
+        <label for="bankName">Bank Name</label>
+        <input type="text" id="bankName" placeholder="e.g. Barclays" />
+      </div>
+      <div>
+        <label for="sortCode">Sort Code</label>
+        <input type="text" id="sortCode" placeholder="e.g. 20-00-00" />
+      </div>
+    </div>
+    <label for="accountNum">Account Number</label>
+    <input type="text" id="accountNum" placeholder="e.g. 12345678" />
+
+    <label for="paymentTerms">Payment Terms</label>
+    <input type="text" id="paymentTerms" placeholder="e.g. Payment due within 14 days" value="Payment due within 14 days" />
+
+    <!-- Generate Button -->
+    <button class="btn-generate" onclick="generatePDF()">⬇ Download Invoice as PDF</button>
+    <p class="hint">A PDF invoice will be saved to your device — ready to email to your client.</p>
+
+  </div>
+
+  <script>
+    // Set today's date as default
+    document.getElementById('invoiceDate').valueAsDate = new Date();
+
+    function calcTotal() {
+      const rate = parseFloat(document.getElementById('hourlyRate').value) || 0;
+      const hours = parseFloat(document.getElementById('hoursWorked').value) || 0;
+      const total = rate * hours;
+      document.getElementById('totalDisplay').textContent = '£' + total.toFixed(2);
+    }
+
+    function val(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function generatePDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+      const rate = parseFloat(val('hourlyRate')) || 0;
+      const hours = parseFloat(val('hoursWorked')) || 0;
+      const total = rate * hours;
+
+      const blue = [43, 108, 176];
+      const dark = [26, 54, 93];
+      const grey = [100, 116, 139];
+      const lightBlue = [235, 244, 255];
+
+      // — Header bar —
+      doc.setFillColor(...blue);
+      doc.rect(0, 0, 210, 38, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(20);
+      doc.text('Patricia Kabeja', 16, 16);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text('CARE WORKER', 16, 23);
+
+      doc.setFontSize(9);
+      doc.text('54 Godwin Court, London, NW1 1NW, United Kingdom', 16, 30);
+
+      // INVOICE label top-right
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.setTextColor(255, 255, 255);
+      doc.text('INVOICE', 194, 22, { align: 'right' });
+
+      // — Invoice meta —
+      doc.setTextColor(...dark);
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Invoice No:', 130, 50);
+      doc.text('Date:', 130, 57);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...grey);
+      doc.text(val('invoiceNum') || '—', 160, 50);
+      doc.text(val('invoiceDate') || '—', 160, 57);
+
+      // — Bill To —
+      doc.setTextColor(...blue);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('BILL TO', 16, 50);
+
+      doc.setTextColor(...dark);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text(val('clientName') || 'Client Name', 16, 57);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(...grey);
+      const addrLines = doc.splitTextToSize(val('clientAddress') || '', 80);
+      doc.text(addrLines, 16, 63);
+
+      // — Divider —
+      doc.setDrawColor(...blue);
+      doc.setLineWidth(0.5);
+      doc.line(16, 80, 194, 80);
+
+      // — Service period —
+      doc.setTextColor(...blue);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.text('SERVICE DETAILS', 16, 88);
+
+      doc.setTextColor(...dark);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      const desc = val('serviceDesc') || 'Care services';
+      doc.text(desc, 16, 95);
+
+      const from = val('periodFrom');
+      const to = val('periodTo');
+      if (from || to) {
+        doc.setTextColor(...grey);
+        doc.setFontSize(8.5);
+        doc.text(`Period: ${from || '—'} to ${to || '—'}`, 16, 101);
+      }
+
+      // — Table header —
+      doc.setFillColor(...blue);
+      doc.rect(16, 110, 178, 8, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.text('Description', 20, 115.5);
+      doc.text('Hours', 110, 115.5, { align: 'right' });
+      doc.text('Rate (£)', 145, 115.5, { align: 'right' });
+      doc.text('Amount (£)', 190, 115.5, { align: 'right' });
+
+      // — Table row —
+      doc.setFillColor(...lightBlue);
+      doc.rect(16, 118, 178, 10, 'F');
+
+      doc.setTextColor(...dark);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text(desc, 20, 124.5);
+      doc.text(hours.toString(), 110, 124.5, { align: 'right' });
+      doc.text(rate.toFixed(2), 145, 124.5, { align: 'right' });
+      doc.text(total.toFixed(2), 190, 124.5, { align: 'right' });
+
+      // — Total box —
+      doc.setFillColor(...dark);
+      doc.rect(130, 136, 64, 12, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('TOTAL DUE', 134, 143.5);
+      doc.setFontSize(13);
+      doc.text('£' + total.toFixed(2), 190, 143.5, { align: 'right' });
+
+      // — Payment details —
+      const bankName = val('bankName');
+      const sortCode = val('sortCode');
+      const accountNum = val('accountNum');
+      const terms = val('paymentTerms');
+
+      if (bankName || sortCode || accountNum || terms) {
+        doc.setTextColor(...blue);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('PAYMENT DETAILS', 16, 162);
+
+        doc.setDrawColor(200, 220, 240);
+        doc.setLineWidth(0.3);
+        doc.line(16, 164, 100, 164);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(...grey);
+        let py = 170;
+        if (bankName) { doc.text('Bank: ' + bankName, 16, py); py += 7; }
+        if (sortCode) { doc.text('Sort Code: ' + sortCode, 16, py); py += 7; }
+        if (accountNum) { doc.text('Account No: ' + accountNum, 16, py); py += 7; }
+        if (terms) {
+          doc.setTextColor(...dark);
+          doc.setFont('helvetica', 'italic');
+          doc.text(terms, 16, py);
+        }
+      }
+
+      // — Footer —
+      doc.setFillColor(...blue);
+      doc.rect(0, 282, 210, 15, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('Thank you for your business.', 105, 291, { align: 'center' });
+
+      // Save
+      const invNum = val('invoiceNum') || 'invoice';
+      doc.save(`Patricia_Kabeja_${invNum}.pdf`);
+    }
+  </script>
+</body>
+</html>
